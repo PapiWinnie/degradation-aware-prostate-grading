@@ -68,8 +68,15 @@ degradation-aware-prostate-grading/
       checkpoints/           the four trained .pth files (about 5 to 6 MB each)
     frontend/                React 19 + Vite + Tailwind 4 app with four pages (Home, Tool, Findings, Privacy)
       src/App.jsx            the routes
-      src/pages/             Home, Tool, Findings, Privacy (Tool holds the state and the one API call)
-      src/components/        Header, Footer, FileDropZone, ModelSelector, ConditionSelector, ResultsPanel, ScoreBars, Playground
+      src/pages/             Home, Tool, Findings, Privacy (Tool holds the single-patch state)
+      src/components/        Header, Footer, FileDropZone, ModelSelector, ConditionSelector, ResultsPanel, BatchUpload,
+                             BatchStatus, RunHeader, DiagnosisNote, ScoreBars, Playground
+      src/batch/             batch mode: useBatch (state and the run loop), labels (the true-labels file), results (the results table)
+      src/files/             the CSV and Excel formats
+      src/api.js             the one call to POST /infer
+      src/errors.js          the messages shown when something fails
+      src/styles.js          class strings shared by components
+      src/useScrollIntoViewOnMount.js  brings new results into view
       src/constants.js       API address, model list and transmission conditions
 ```
 
@@ -164,9 +171,9 @@ The proposal promised more than I finished. This table shows where each item end
 | Evaluate under JPEG, downsampling and both combined | Done | Nine conditions, one of them held out of training as a stress test |
 | Macro F1 and per-class recall | Done | See Results |
 | Independent test set | Done, extended | Zurich TMA, a different lab, used only for testing |
-| React and FastAPI MVP: upload an image, pick a model and a transfer condition, see predictions and file sizes | Done | One image at a time |
+| React and FastAPI MVP: upload an image, pick a model and a transfer condition, see predictions and file sizes | Done | |
 | Test your own model in the tool | Done | Custom checkpoint upload |
-| Upload a labelled batch and export results as CSV | Not done | The app takes one unlabelled image at a time |
+| Upload a labelled batch and export results as CSV | Done | Up to 200 patches with one model and one condition. The CSV has each prediction and whether it matches the true label; it has no summary scores |
 | Patient-level uncertainty (entropy), ROC-AUC, sensitivity, specificity, processing time | Not done | The notebook does not compute them |
 | Accuracy versus file size trade-off table | Partly done | The app shows file sizes per image. The README results report F1 only |
 | TensorFlow and Keras implementation | Changed | PyTorch instead, with timm for MobileNetV3 and torchvision for ShuffleNetV2 |
@@ -206,6 +213,15 @@ Open http://localhost:5173. The frontend calls the deployed API by default, but 
 
 ### Running the tests
 
+The CSV reading and writing and the Excel writer in the frontend have their own tests, which use Node's built-in test runner:
+
+```bash
+cd app/frontend
+npm test
+```
+
+For the backend:
+
 ```bash
 cd app/backend
 pip install -r requirements-dev.txt
@@ -240,6 +256,24 @@ G3 versus G4 is the hard boundary. Almost every model in this project loses most
 4. Click Run inference.
 
 You'll see the model's output label, a probability bar for each class, and the original and degraded images side by side with their file sizes. You can upload your own `.pt` or `.pth` checkpoint too. The selected model card only sets the architecture, and your file replaces its weights, so it has to match that architecture and head shape or loading fails. The selected card then shows a "Your weights" tag, the result is labelled "custom weights", and Remove returns to the built-in weights.
+
+### Running a batch
+
+1. On the Tool page, switch to Batch and add up to 200 patches (PNG or JPG). Each filename may appear only once.
+2. Optionally choose a labels CSV. It has the columns `filename` and `label`, separated by commas. Labels are NC, G3, G4 or G5, and filenames include the extension. Matching ignores case, extra columns are ignored, and a row with an empty label leaves that patch unlabelled.
+
+   ```csv
+   filename,label
+   patch_001.png,G3
+   patch_002.png,NC
+   ```
+
+3. Pick one model and one condition, and click Run batch. The page shows progress and any failed patches. You can cancel.
+4. Click Download Excel. The file opens with its columns sized to their contents and the header row frozen. For plain text, use the Export as CSV link under the button, which holds the same rows. A CSV cannot store column widths.
+
+Each results file has one row per patch with these columns: `filename`, `status` (`done`, `failed` or `not_run`), `true_label`, `predicted_label`, `match` (`yes` or `no`, blank without both labels), `confidence_percent` (for the predicted label), `prob_NC`, `prob_G3`, `prob_G4`, `prob_G5`, `model`, `custom_weights`, `condition`, `original_size_kb`, `degraded_size_kb` and `error`. A labels CSV added after the run is applied when you download, without running again. In the CSV, a text value that a spreadsheet would read as a formula is written with a leading apostrophe. The Excel file stores text as text, so it needs none.
+
+The browser sends the patches to `POST /infer` one at a time. It reads the labels file and builds the results file itself, so neither is uploaded. A patch that cannot be read or is too large is marked `failed` and the run continues. If the server cannot be reached or the custom weights do not load, the run stops; finished rows can still be downloaded, and running again starts from the first patch. Leaving the Tool page ends the run and discards the batch.
 
 ## API
 
