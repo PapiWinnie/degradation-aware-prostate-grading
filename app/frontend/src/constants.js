@@ -1,6 +1,12 @@
 // Backend address. VITE_API_URL overrides the deployed default for local development.
 export const API = import.meta.env.VITE_API_URL || 'https://degradation-aware-prostate-grading-production.up.railway.app'
 
+// The image formats the file pickers offer.
+export const IMAGE_ACCEPT = 'image/png,image/jpeg'
+
+// Batch images are sent one at a time, so this bounds how long a run takes.
+export const MAX_BATCH_FILES = 200
+
 // Must match the keys of MODEL_REGISTRY in the backend. 'best' marks the winner
 // of the experiments and shows the badge in the selector.
 export const MODELS = [

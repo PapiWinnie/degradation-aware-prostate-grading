@@ -10,18 +10,30 @@ export function messageForNetworkError(e) {
   return 'We could not reach the server. It may be starting up or briefly unavailable. Wait a minute and try again.'
 }
 
-// The server answered with an error status.
-export async function messageForResponse(res, model) {
-  const body = await res.json().catch(() => ({}))
-  // A bad checkpoint is the one 400 that needs its own advice.
-  if (res.status === 400 && String(body.detail).startsWith('Bad checkpoint')) {
-    return `These weights do not fit the ${model} architecture, or the file is not a valid checkpoint. Choose the model the file was trained as, or remove it to use the built-in weights.`
-  }
-  if (res.status === 400) return 'That file could not be read as an image. Upload a PNG or JPEG.'
-  if (res.status === 413) return `That image is larger than ${MAX_UPLOAD_MB} MB. Choose a smaller one.`
-  if (res.status === 422) return 'The tool did not accept that choice. Reload the page and try again.'
-  if (res.status >= 502 && res.status <= 504) return 'The server is starting up or busy. Wait a minute and try again.'
+// Statuses that are about the one image sent. Any other error would repeat for
+// every image after it, so a batch stops on it.
+const ONE_IMAGE_STATUSES = [400, 413, 500]
+
+function messageForStatus(status) {
+  if (status === 400) return 'That file could not be read as an image. Upload a PNG or JPEG.'
+  if (status === 413) return `That image is larger than ${MAX_UPLOAD_MB} MB. Choose a smaller one.`
+  if (status === 422) return 'The tool did not accept that choice. Reload the page and try again.'
+  if (status >= 502 && status <= 504) return 'The server is starting up or busy. Wait a minute and try again.'
   return 'Something went wrong while running the model. Please try again.'
+}
+
+// The server answered with an error status. Returns the message to show, and
+// whether it is 'fatal' to a batch.
+export async function describeResponse(res, model) {
+  const { detail } = await res.json().catch(() => ({}))
+  // A bad checkpoint is the one 400 that needs its own advice.
+  if (res.status === 400 && String(detail).startsWith('Bad checkpoint')) {
+    return {
+      error: `These weights do not fit the ${model} architecture, or the file is not a valid checkpoint. Choose the model the file was trained as, or remove it to use the built-in weights.`,
+      fatal: true,
+    }
+  }
+  return { error: messageForStatus(res.status), fatal: !ONE_IMAGE_STATUSES.includes(res.status) }
 }
 
 // Checked in the browser before anything is uploaded. Returns a message, or null if the file is fine.
