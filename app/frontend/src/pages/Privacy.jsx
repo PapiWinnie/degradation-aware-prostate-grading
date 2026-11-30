@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 // Keep it in step with the backend (app/backend/main.py) if that behaviour changes.
 const CONTACT_NAME  = 'Winston Nji'
 const CONTACT_EMAIL = 'w.nji1@alustudent.com'
-const UPDATED       = '21 November 2026'
+const UPDATED       = '30 November 2026'
 const CC_BY_URL     = 'https://creativecommons.org/licenses/by/4.0/'
 
 const SECTIONS = [
@@ -24,15 +24,16 @@ const SECTIONS = [
   {
     title: 'What data is involved',
     list: [
-      'The image you upload, and the model and transfer condition you choose.',
-      'If you use the advanced option, the weights file you upload.',
+      'The image or images you upload, including their file names, and the model and transfer condition you choose. In batch mode the images are sent one at a time.',
+      'If you use the advanced option, the weights file you upload. In batch mode it is sent again with each image.',
+      'In batch mode you can also choose a CSV file of true labels. Your browser reads it and does not upload it. The results files (Excel or CSV) are also built in your browser.',
       'Technical details that any website receives when you visit it, such as your IP address, the time of the request and your browser type. These are recorded by our hosting providers (see "Who receives your data").',
     ],
   },
   {
     title: 'Why the data is used',
     body: [
-      'Only to do what you ask: apply the compression you chose to your image, run the model you chose on the result, and show you the prediction and the file sizes. It is not used for advertising, profiling or sale, and it is not used to train or improve any model.',
+      'Only to do what you ask: apply the compression you chose to your image, run the model you chose on the result, and give you the prediction and the file sizes, on the page or, for a batch, in the results file you download. It is not used for advertising, profiling or sale, and it is not used to train or improve any model.',
     ],
   },
   {
@@ -74,7 +75,7 @@ const SECTIONS = [
   {
     title: 'Your choice and your rights',
     body: [
-      'Using the tool is voluntary. By choosing a file and pressing "Run inference" you ask us to process that file for the purpose above. You can stop at any time by not uploading, or by closing the page.',
+      'Using the tool is voluntary. By choosing your files and pressing "Run inference" or "Run batch" you ask us to process the images and any weights file for the purpose above. You can stop at any time by not uploading, by cancelling a batch, or by closing the page.',
       `You have the right to withdraw your consent at any time, and to ask what data we hold about you, to have it corrected, restricted or erased, and to object to its use. Because the service does not store uploads, there is usually nothing to access or erase, but write to ${CONTACT_EMAIL} and we will answer for anything we do hold. You also have the right to complain to the supervisory authority responsible for data protection in Rwanda.`,
     ],
   },
