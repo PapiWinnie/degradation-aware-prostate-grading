@@ -16,6 +16,19 @@ Technical walkthrough video: [Compress Path: Technical Walkthrough](https://www.
 
 Short version: ShuffleNet trained on degraded images barely notices the damage. The clean-trained models fall apart once resolution drops.
 
+## Quick start for reviewers
+
+Contents: [Quick start](#quick-start-for-reviewers) · [Why this question](#why-this-question) · [Research questions](#research-questions) · [Repository layout](#repository-layout) · [Results](#results) · [How training worked](#how-training-worked) · [Scope versus the proposal](#scope-versus-the-proposal) · [Running the app](#running-the-app) · [Running a batch](#running-a-batch) · [API](#api) · [Limitations](#limitations) · [Data](#data)
+
+| I want to | Do this |
+|-----------|---------|
+| Try the tool without installing anything | Open the [hosted app](https://degradation-aware-prostate-grading.vercel.app/), go to Tool, and drop in a patch. `app/frontend/public/samples/` has four sample patches (NC, G3, G4, G5). Batch mode, with a labels file and Excel or CSV download, is on the same page. |
+| Run the app on my machine | Start the backend, then the frontend, as in [Running the app](#running-the-app). CPU only, no GPU. |
+| Run the tests | `pytest` in `app/backend` (63 tests) and `npm test` in `app/frontend` (18 tests). See [Running the tests](#running-the-tests). |
+| See the numbers behind the report | Open `app/Prostate_Robust_Notebook.ipynb`. Its saved outputs hold every table and figure, with Part 6 the post-hoc analysis and Part 7 the exploratory codec benchmark. The [results section](#results) below summarises them. |
+| Re-run the experiments | Upload the notebook to Google Colab and put the datasets on Drive in the layout shown under [How training worked](#how-training-worked). Parts 1 to 5 train the models and need a GPU. Parts 6 and 7 train nothing: they evaluate the saved checkpoints, and Part 7 was run on a CPU runtime. Neither dataset is in this repository (see [Data](#data)). |
+| Check what was and was not done | [Scope versus the proposal](#scope-versus-the-proposal) lists each item and its status, including the two things not done. |
+
 ## Why this question
 
 Prostate cancer is the second most commonly diagnosed cancer in men worldwide and the fifth leading cause of cancer death among them (Bray et al., 2024). Men of African descent tend to present with more aggressive disease and die from it at higher rates (Rebbeck et al., 2013). Nzeyimana et al. (2021) looked at how advanced prostate cancer is diagnosed at the community level in Rwanda. The cases are there. Diagnosis is what's slow.
@@ -226,7 +239,7 @@ Open http://localhost:5173. The frontend calls the deployed API by default, but 
 
 ### Running the tests
 
-The CSV reading and writing and the Excel writer in the frontend have their own tests, which use Node's built-in test runner:
+The labels reader, the CSV and Excel writers and the results table of the batch mode have 18 tests in the frontend, which use Node's built-in test runner:
 
 ```bash
 cd app/frontend
@@ -369,8 +382,8 @@ To retrain the models you also need Google Colab with a GPU (the saved run used 
 
 ## Data
 
-- SICAPv2 (Silva-Rodriguez et al., 2020): prostate biopsy patches with Gleason annotations, released under CC BY 4.0. Used for training and validation.
-- Zurich TMA: a prostate tissue microarray set. Used only as an external test set.
+- SICAPv2: Silva-Rodríguez, J. (2020, October 22). *SICAPv2 - Prostate whole slide images with Gleason grades annotations* (Version 2) [Data set]. Mendeley Data. https://doi.org/10.17632/9xxm58dvs3.2 (CC BY 4.0). Prostate biopsy patches with Gleason annotations, used for training and validation.
+- Zurich TMA: Arvaniti, E., Fricker, K., Moret, M., Rupp, N., Hermanns, T., Fankhauser, C., Wey, N., Wild, P., Rüschoff, J. H., & Claassen, M. (2018, August 7). *Replication data for: Automated Gleason grading of prostate cancer tissue microarrays via deep learning* (Version 1.0) [Data set]. Harvard Dataverse. https://doi.org/10.7910/DVN/OCYCMP (CC0 1.0). Prostate tissue microarray patches, used only as an external test set.
 
 Neither dataset is included here. Download them from their original sources and follow their licenses.
 
@@ -383,12 +396,12 @@ The source code is released under the [MIT License](LICENSE). That licence cover
 - Bray, F., Laversanne, M., Sung, H., Ferlay, J., Siegel, R. L., Soerjomataram, I., & Jemal, A. (2024). Global cancer statistics 2022: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries. CA: A Cancer Journal for Clinicians, 74(3), 229-263.
 - Chen, Y., Janowczyk, A., & Madabhushi, A. (2020). Quantitative assessment of the effects of compression on deep learning in digital pathology image analysis. JCO Clinical Cancer Informatics, 4, 221-233.
 - Doyle, S., Monaco, J., Madabhushi, A., Lindholm, S., Ljung, P., Ladic, L., Tomaszewski, J., & Feldman, M. (2010). Evaluation of effects of JPEG2000 compression on a computer-aided detection system for prostate cancer on digitized histopathology. 2010 IEEE International Symposium on Biomedical Imaging: From Nano to Macro (pp. 1313-1316). https://doi.org/10.1109/ISBI.2010.5490238
-- Ji, H., Yook, M., Jung, C. K., & Choi, I. Y. (2026). Evaluating JPEG2000 compression effects on prediction accuracy and storage efficiency in lung cancer whole-slide images: A deep learning-based analysis. Diagnostic Pathology. https://doi.org/10.1186/s13000-026-01830-7
-- Ma, N., Zhang, X., Zheng, H.-T., & Sun, J. (2018). ShuffleNet V2: Practical guidelines for efficient CNN architecture design. Proceedings of the European Conference on Computer Vision (ECCV), 116-131.
+- Ji, H., Yook, M., Jung, C. K., & Choi, I. Y. (2026). Evaluating JPEG2000 compression effects on prediction accuracy and storage efficiency in lung cancer whole-slide images: A deep learning-based analysis. Diagnostic Pathology, 21(1), Article 90. https://doi.org/10.1186/s13000-026-01830-7
+- Ma, N., Zhang, X., Zheng, H.-T., & Sun, J. (2018). ShuffleNet V2: Practical guidelines for efficient CNN architecture design. In Computer Vision - ECCV 2018 (pp. 122-138). Springer. https://doi.org/10.1007/978-3-030-01264-9_8
 - Manirakiza, F., Niyoyita, J. P., Habanabakize, T., Ndagijimana, E., Surwumwe, J. B., & Rugwizangoga, B. (2023). The use of Vsee videoconferencing for live telepathology in Rwanda, a potential solution for resource-limited area. Digital Health, 9, 20552076231159184. https://doi.org/10.1177/20552076231159184
 - McHugh, K. (2020). A trainee abroad: One cytopathology fellow's experience at a teaching hospital in Rwanda. Lablogatory.
 - Mpunga, T., Tapela, N., Hedt-Gauthier, B. L., et al. (2016). Implementation and validation of telepathology triage at cancer referral center in rural Rwanda. Journal of Global Oncology, 2(2), 76-82.
-- Nzeyimana, I., Nyirimodoka, A., Ngendahayo, E., Bonane, A., Muhawenimana, E., Umurangwa, F., et al. (2021). Diagnosis of advanced prostate cancer at the community level in Rwanda. International Urology and Nephrology, 53(10), 1977.
-- Rebbeck, T. R., Devesa, S. S., Chang, B.-L., et al. (2013). Global patterns of prostate cancer incidence, aggressiveness, and mortality in men of African descent. Prostate Cancer, 2013, Article 560857.
+- Nzeyimana, I., Nyirimodoka, A., Ngendahayo, E., Bonane, A., Muhawenimana, E., Umurangwa, F., Gasana, A., Sibomana, A. M., Teplitsky, S., Rusatira, C., Rickard, J., Hategekimana, T., & Rwamasirabo, E. (2021). Diagnosis of advanced prostate cancer at the community level in Rwanda. International Urology and Nephrology, 53(10), 1977-1985. https://doi.org/10.1007/s11255-021-02921-8
+- Rebbeck, T. R., Devesa, S. S., Chang, B.-L., Bunker, C. H., Cheng, I., Cooney, K., Eeles, R., Fernandez, P., Giri, V. N., Gueye, S. M., Haiman, C. A., Henderson, B. E., Heyns, C. F., Hu, J. J., Ingles, S. A., Isaacs, W., Jalloh, M., John, E. M., Kibel, A. S., . . . Zeigler-Johnson, C. M. (2013). Global patterns of prostate cancer incidence, aggressiveness, and mortality in men of African descent. Prostate Cancer, 2013, Article 560857. https://doi.org/10.1155/2013/560857
 - Silva-Rodriguez, J., Colomer, A., Sales, M. A., Molina, R., & Naranjo, V. (2020). Going deeper through the Gleason scoring scale: An automatic end-to-end system for histology prostate grading and cribriform pattern detection. Computer Methods and Programs in Biomedicine, 195, 105637.
-- Zhang, Y., Sun, Y., Li, H., Zheng, S., Zhu, C., & Yang, L. (2022). Benchmarking the robustness of deep neural networks to common corruptions in digital pathology. Medical Image Computing and Computer Assisted Intervention (MICCAI 2022). https://doi.org/10.48550/arXiv.2206.14973
+- Zhang, Y., Sun, Y., Li, H., Zheng, S., Zhu, C., & Yang, L. (2022). Benchmarking the robustness of deep neural networks to common corruptions in digital pathology. In Medical Image Computing and Computer Assisted Intervention - MICCAI 2022 (pp. 242-252). Springer. https://doi.org/10.1007/978-3-031-16434-7_24
