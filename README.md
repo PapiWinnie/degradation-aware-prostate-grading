@@ -56,7 +56,7 @@ Answers are in the [results section](#results) below.
 degradation-aware-prostate-grading/
   README.md
   app/
-    Prostate_Robust_Notebook.ipynb   training and evaluation notebook (Colab)
+    Prostate_Robust_Notebook.ipynb   training, evaluation, post-hoc analysis and codec benchmark (Colab)
     backend/                 FastAPI inference server
       main.py                routes: /, /models, /conditions, /infer
       model_utils.py         architecture builders, checkpoint loading, inference
@@ -80,7 +80,7 @@ degradation-aware-prostate-grading/
       src/constants.js       API address, model list and transmission conditions
 ```
 
-The training notebook is `app/Prostate_Robust_Notebook.ipynb`. It runs every experiment in order, and its saved outputs include all the numbers below. To retrain, you'll also need the datasets on Google Drive. More on that below.
+The training notebook is `app/Prostate_Robust_Notebook.ipynb`. It runs every experiment in order, and its saved outputs include all the numbers below. Parts 1 to 5 train and evaluate the models, Part 6 is a post-hoc analysis of the saved models, and Part 7 is an exploratory codec benchmark. To retrain, you'll also need the datasets on Google Drive. More on that below.
 
 ## Results
 
@@ -132,6 +132,17 @@ Question 4, which one would I take into a pilot first? SN-Deg. It has the best m
 
 Some honest caveats. Every model loses ground just from switching datasets, even before any degradation. Part of that is class mix (Zurich is mostly G3, while SICAPv2 validation is mostly NC and G4). Each model also leans toward one class on Zurich: MN-Clean over-calls G5, SN-Clean over-calls NC, and SN-Deg over-calls G3. Under the stress condition, SN-Deg only finds 16% of G5 patches, though when it does call G5 it's right 86% of the time. None of these models is ready for clinical use, and I'm not claiming they are.
 
+### Codec benchmark (exploratory)
+
+After the defence I compared classic JPEG with JPEG 2000, AVIF and JPEG XL on the Zurich patches, using the four saved models without retraining (Part 7 of the notebook). Each newer codec was set to the mean file size of JPEG Q=75, 50 and 25, which is 71.39, 47.26 and 30.50 KB per patch, or 86.6%, 91.2% and 94.3% smaller than the PNG.
+
+- At the same file size, all three newer codecs score higher than JPEG on PSNR and SSIM. AVIF gains 3.7, 3.2 and 2.6 dB of PSNR at the three sizes.
+- Macro F1 does not follow image quality. Against JPEG at the same size, 11 of the 36 comparisons are above zero, 14 are below zero and 11 include zero (95% intervals, resampling tissue cores), and the largest difference is 0.051. MN-Clean scores higher with every other codec, SN-Clean and SN-Deg score lower with JPEG XL, and AVIF shows no measurable loss against JPEG for either degradation-trained model.
+- Savings of 90% or more against PNG came only from lossy settings (91.2% at the Q=50 size and 94.3% at Q=25), which change the pixels. Lossless JPEG XL, WebP and JPEG 2000 saved 22.7%, 20.5% and 13.6% against PNG.
+- Encoding takes 64 to 259 times as long as JPEG, and decoding up to 25 times as long (JPEG 2000).
+
+This is exploratory. The models were not trained on these codecs, file sizes are matched on average, and PSNR, SSIM and macro F1 cannot show that an image has no visible or diagnostic loss. No reader study was done.
+
 ## How training worked
 
 This is a summary. The notebook has the full details.
@@ -173,13 +184,15 @@ The proposal promised more than I finished. This table shows where each item end
 | Independent test set | Done, extended | Zurich TMA, a different lab, used only for testing |
 | React and FastAPI MVP: upload an image, pick a model and a transfer condition, see predictions and file sizes | Done | |
 | Test your own model in the tool | Done | Custom checkpoint upload |
-| Upload a labelled batch and export results as CSV | Done | Up to 200 patches with one model and one condition. The CSV has each prediction and whether it matches the true label; it has no summary scores |
-| Patient-level uncertainty (entropy), ROC-AUC, sensitivity, specificity, processing time | Not done | The notebook does not compute them |
+| Upload a labelled batch and export results as CSV | Done | Up to 200 patches with one model and one condition. The results file (Excel or CSV) has each prediction and whether it matches the true label; it has no summary scores |
+| Patient-level uncertainty (entropy), ROC-AUC, sensitivity, specificity, processing time | Partly done | Part 6 of the notebook computes entropy (per patch and per tissue core, not per patient), one-vs-rest ROC-AUC, sensitivity, specificity and single-image CPU latency. The app does not return processing time |
 | Accuracy versus file size trade-off table | Partly done | The app shows file sizes per image. The README results report F1 only |
 | TensorFlow and Keras implementation | Changed | PyTorch instead, with timm for MobileNetV3 and torchvision for ShuffleNetV2 |
 | `/predict` endpoint for one image | Done, renamed | `POST /infer`. It returns file sizes but not processing time |
 | 50 epochs, cosine decay, matched hyperparameters | Changed | Up to 20 epochs after a 2-epoch head warm-up, with early stopping and ReduceLROnPlateau |
 | Backend tests | Done | 63 tests pass |
+
+Two things the defence panel asked for were not done: a comparison with larger models, and validation with laboratory staff and prostate cancer specialists. The results here therefore say nothing about whether compact models are the better choice over larger ones, or about use with real clinical images.
 
 ## Running the app
 
